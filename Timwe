@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>⏰ Pro Timer Watch</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      color: #fff;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(15px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      padding: 30px 25px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 6px;
+      border-radius: 14px;
+      margin-bottom: 30px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: transparent;
+      color: #aaa;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .tab.active {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    /* Display */
+    .display {
+      text-align: center;
+      font-size: 48px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      font-family: 'Courier New', monospace;
+      padding: 25px 10px;
+      background: rgba(0, 0, 0, 0.4);
+      border-radius: 16px;
+      margin-bottom: 15px;
+      text-shadow: 0 0 20px rgba(102, 126, 234, 0.6);
+      min-height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .display .ms {
+      font-size: 24px;
+      color: #667eea;
+    }
+
+    .label {
+      text-align: center;
+      color: #888;
+      font-size: 12px;
+      letter-spacing: 3px;
+      margin-bottom: 25px;
+      text-transform: uppercase;
+    }
+
+    /* Buttons */
+    .controls {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      min-width: 100px;
+      letter-spacing: 0.5px;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-start  { background: linear-gradient(135deg, #11998e, #38ef7d); color: #fff; }
+    .btn-pause  { background: linear-gradient(135deg, #f7971e, #ffd200); color: #222; }
+    .btn-reset  { background: linear-gradient(135deg, #eb3349, #f45c43); color: #fff; }
+
+    /* Countdown inputs */
+    .inputs {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .inputs input {
+      width: 70px;
+      padding: 12px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.3);
+      color: #fff;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .inputs input:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 10px rgba(102, 126, 234, 0.5);
+    }
+
+    .input-group span {
+      font-size: 11px;
+      color: #888;
+      margin-top: 6px;
+      letter-spacing: 1px;
+    }
+
+    .hidden { display: none !important; }
+
+    .alarm-msg {
+      text-align: center;
+      color: #ff6b6b;
+      font-weight: 600;
+      margin-top: 15px;
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0.3; }
+    }
+
+    /* Mobile */
+    @media (max-width: 400px) {
+      .display { font-size: 36px; }
+      .display .ms { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" data-tab="clock">🕐 Clock</button>
+      <button class="tab" data-tab="stopwatch">⏱️ Stopwatch</button>
+      <button class="tab" data-tab="countdown">⏳ Timer</button>
+    </div>
+
+    <!-- ===== CLOCK TAB ===== -->
+    <div id="clock-tab">
+      <div class="display" id="clock-display">00:00:00</div>
+      <p class="label" id="date-label">Loading...</p>
+    </div>
+
+    <!-- ===== STOPWATCH TAB ===== -->
+    <div id="stopwatch-tab" class="hidden">
+      <div class="display">
+        <span id="sw-time">00:00:00</span>
+        <span class="ms" id="sw-ms">.00</span>
+      </div>
+      <p class="label">Stopwatch</p>
+      <div class="controls">
+        <button class="btn btn-start" id="sw-start">Start</button>
+        <button class="btn btn-pause" id="sw-pause">Pause</button>
+        <button class="btn btn-reset" id="sw-reset">Reset</button>
+      </div>
+    </div>
+
+    <!-- ===== COUNTDOWN TAB ===== -->
+    <div id="countdown-tab" class="hidden">
+      <div class="display" id="cd-display">00:00:00</div>
+      <p class="label">Countdown Timer</p>
+
+      <div class="inputs" id="cd-inputs">
+        <div class="input-group">
+          <input type="number" id="cd-h" min="0" max="99" value="0" />
+          <span>HOURS</span>
+        </div>
+        <div class="input-group">
+          <input type="number" id="cd-m" min="0" max="59" value="1" />
+          <span>MINS</span>
+        </div>
+        <div class="input-group">
+          <input type="number" id="cd-s" min="0" max="59" value="0" />
+          <span>SECS</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-start" id="cd-start">Start</button>
+        <button class="btn btn-pause" id="cd-pause">Pause</button>
+        <button class="btn btn-reset" id="cd-reset">Reset</button>
+      </div>
+      <div class="alarm-msg hidden" id="cd-alarm">🔔 Time's Up!</div>
+    </div>
+  </div>
+
+  <script>
+    /* ========== TAB SWITCHING ========== */
+    const tabs = document.querySelectorAll('.tab');
+    const tabContents = {
+      clock: document.getElementById('clock-tab'),
+      stopwatch: document.getElementById('stopwatch-tab'),
+      countdown: document.getElementById('countdown-tab')
+    };
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        Object.values(tabContents).forEach(c => c.classList.add('hidden'));
+        tabContents[tab.dataset.tab].classList.remove('hidden');
+      });
+    });
+
+    /* ========== 1. LIVE CLOCK ========== */
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      document.getElementById('clock-display').textContent = `${hh}:${mm}:${ss}`;
+
+      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      document.getElementById('date-label').textContent =
+        now.toLocaleDateString('en-IN', options);
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    /* ========== 2. STOPWATCH ========== */
+    let swInterval = null;
+    let swElapsed = 0;       // milliseconds
+    let swStartTime = 0;
+    let swRunning = false;
+
+    const swTimeEl = document.getElementById('sw-time');
+    const swMsEl   = document.getElementById('sw-ms');
+
+    function formatSW(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      const cs = String(Math.floor((ms % 1000) / 10)).padStart(2, '0');
+      return { h, m, s, cs };
+    }
+
+    function renderSW() {
+      const { h, m, s, cs } = formatSW(swElapsed);
+      swTimeEl.textContent = `${h}:${m}:${s}`;
+      swMsEl.textContent = `.${cs}`;
+    }
+
+    document.getElementById('sw-start').onclick = () => {
+      if (swRunning) return;
+      swRunning = true;
+      swStartTime = Date.now() - swElapsed;
+      swInterval = setInterval(() => {
+        swElapsed = Date.now() - swStartTime;
+        renderSW();
+      }, 10);
+    };
+
+    document.getElementById('sw-pause').onclick = () => {
+      if (!swRunning) return;
+      swRunning = false;
+      clearInterval(swInterval);
+    };
+
+    document.getElementById('sw-reset').onclick = () => {
+      swRunning = false;
+      clearInterval(swInterval);
+      swElapsed = 0;
+      renderSW();
+    };
+
+    renderSW();
+
+    /* ========== 3. COUNTDOWN TIMER ========== */
+    let cdInterval = null;
+    let cdTotalMs = 0;
+    let cdRemaining = 0;
+    let cdRunning = false;
+
+    const cdDisplay = document.getElementById('cd-display');
+    const cdInputs  = document.getElementById('cd-inputs');
+    const cdAlarm   = document.getElementById('cd-alarm');
+
+    function renderCD() {
+      const totalSec = Math.ceil(cdRemaining / 1000);
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      cdDisplay.textContent = `${h}:${m}:${s}`;
+    }
+
+    function beep() {
+      // Simple beep using Web Audio API
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = 880;
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0.3, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1);
+        osc.start();
+        osc.stop(ctx.currentTime + 1);
+      } catch (e) { /* silent */ }
+    }
+
+    document.getElementById('cd-start').onclick = () => {
+      if (cdRunning) return;
+
+      // Agar fresh start hai to inputs se time lo
+      if (cdRemaining <= 0) {
+        const h = parseInt(document.getElementById('cd-h').value) || 0;
+        const m = parseInt(document.getElementById('cd-m').value) || 0;
+        const s = parseInt(document.getElementById('cd-s').value) || 0;
+        cdTotalMs = ((h * 3600) + (m * 60) + s) * 1000;
+        cdRemaining = cdTotalMs;
+      }
+
+      if (cdRemaining <= 0) return alert('Please enter a valid time!');
+
+      cdRunning = true;
+      cdAlarm.classList.add('hidden');
+      cdInputs.style.display = 'none';
+
+      const endTime = Date.now() + cdRemaining;
+
+      cdInterval = setInterval(() => {
+        cdRemaining = endTime - Date.now();
+        if (cdRemaining <= 0) {
+          cdRemaining = 0;
+          clearInterval(cdInterval);
+          cdRunning = false;
+          cdInputs.style.display = 'flex';
+          cdAlarm.classList.remove('hidden');
+          beep();
+        }
+        renderCD();
+      }, 100);
+    };
+
+    document.getElementById('cd-pause').onclick = () => {
+      if (!cdRunning) return;
+      cdRunning = false;
+      clearInterval(cdInterval);
+    };
+
+    document.getElementById('cd-reset').onclick = () => {
+      cdRunning = false;
+      clearInterval(cdInterval);
+      cdRemaining = 0;
+      cdDisplay.textContent = '00:00:00';
+      cdInputs.style.display = 'flex';
+      cdAlarm.classList.add('hidden');
+    };
+
+    renderCD();
+  </script>
+</body>
+</html>
